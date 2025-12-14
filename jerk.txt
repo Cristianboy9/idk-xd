@@ -1,0 +1,121 @@
+--// CLIENT-SIDED ONLY
+--// Original by @sakupenny, client conversion by request
+
+--// SETTINGS (local only)
+local JERK_OFF_SPEED = 5
+local KEEP_ON_DEATH = true
+
+--// SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+--// PLAYER
+local Player = Players.LocalPlayer
+
+--// STATE
+local JerkingOff = false
+local Executed = false
+
+--// ANIMATIONS
+local MAIN_ANIMATIONS = {
+    JERK_OFF = "rbxassetid://99198989",
+    CLOSER_HANDS = "rbxassetid://168086975",
+}
+
+--// TRACKS
+local jerkoffTrack
+local closerhandsTrack
+local setToOriginalValues = true
+
+--// CHARACTER SETUP FUNCTION
+local function setupCharacter(Character)
+    local Humanoid = Character:WaitForChild("Humanoid")
+    local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+
+    --// R6 CHECK
+    if not Character:FindFirstChild("Torso") then
+        warn("Must be R6")
+        return
+    end
+
+    --// CREATE TOOL (LOCAL ONLY)
+    local JerkTool = Instance.new("Tool")
+    JerkTool.Name = "Jerk Off"
+    JerkTool.RequiresHandle = false
+    JerkTool.Parent = Player.Backpack
+
+    JerkTool.Equipped:Connect(function()
+        JerkingOff = true
+    end)
+
+    JerkTool.Unequipped:Connect(function()
+        JerkingOff = false
+    end)
+
+    --// ON DEATH
+    Humanoid.Died:Connect(function()
+        JerkingOff = false
+        if not KEEP_ON_DEATH then
+            Executed = false
+        end
+    end)
+
+    --// MAIN LOOP
+    RunService.RenderStepped:Connect(function()
+        if not Humanoid then return end
+
+        if JerkingOff then
+            setToOriginalValues = true
+            Humanoid.WalkSpeed = 0
+            Humanoid.JumpPower = 0
+
+            if not jerkoffTrack then
+                local anim = Instance.new("Animation")
+                anim.AnimationId = MAIN_ANIMATIONS.JERK_OFF
+                jerkoffTrack = Humanoid:LoadAnimation(anim)
+                jerkoffTrack.Looped = true
+                jerkoffTrack:Play()
+                jerkoffTrack:AdjustSpeed(JERK_OFF_SPEED)
+            end
+
+            if not closerhandsTrack then
+                local anim = Instance.new("Animation")
+                anim.AnimationId = MAIN_ANIMATIONS.CLOSER_HANDS
+                closerhandsTrack = Humanoid:LoadAnimation(anim)
+                closerhandsTrack:Play()
+                closerhandsTrack:AdjustSpeed(JERK_OFF_SPEED)
+            end
+        elseif setToOriginalValues then
+            setToOriginalValues = false
+            Humanoid.WalkSpeed = 16
+            Humanoid.JumpPower = 50
+
+            if jerkoffTrack then
+                jerkoffTrack:Stop()
+                jerkoffTrack = nil
+            end
+
+            if closerhandsTrack then
+                closerhandsTrack:Stop()
+                closerhandsTrack = nil
+            end
+        end
+    end)
+end
+
+--// PREVENT DOUBLE EXECUTION (LOCAL ONLY)
+if Executed then
+    warn("Already executed (client)")
+    return
+end
+Executed = true
+
+--// INITIAL CHARACTER
+if Player.Character then
+    setupCharacter(Player.Character)
+end
+
+--// RESPAWN
+Player.CharacterAdded:Connect(function(Character)
+    setupCharacter(Character)
+end)
